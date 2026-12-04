@@ -1,0 +1,15 @@
+---
+
+- name: validate worker production server
+  hosts: workers
+  become: false
+  gather_facts: true
+
+  tasks:
+    - name: check worker details
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ ansible_hostname }}"
+          - "Operating system: {{ ansible_distribution }}"
+          - "os_version: {{ ansible_distribution_version }}"
+          - "Private IP: {{ ansible_default_ipv4.address }}"

@@ -1,0 +1,87 @@
+
+---
+- name: Deploy server monitoring
+  hosts: workers
+  become: true
+  gather_facts: true
+
+  vars:
+    check_interval_hours: 1
+
+  tasks:
+    - name: Create monitoring script directory
+      ansible.builtin.file:
+        path: /usr/local/bin/server-monitoring
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create monitoring configuration directory
+      ansible.builtin.file:
+        path: /etc/server-monitoring
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy health check script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../scripts/health_check.sh"
+        dest: /usr/local/bin/server-monitoring/health_check.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy monitoring configuration
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../config/server.conf"
+        dest: /etc/server-monitoring/server.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create monitoring log directory
+      ansible.builtin.file:
+        path: /var/log/server-monitoring
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+
+    - name: Copy health check runner
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../scripts/run_health_check.sh"
+        dest: /usr/local/bin/server-monitoring/run_health_check.sh
+        owner: root
+        group: root
+        mode: "0755"
+      
+    - name: Install cron on Amazon Linux
+      ansible.builtin.dnf:
+        name: cronie
+        state: present
+      when: ansible_distribution == "Amazon"
+
+    - name: Start and enable crond on Amazon Linux
+      ansible.builtin.service:
+        name: crond
+        state: started
+        enabled: true
+      when: ansible_distribution == "Amazon"
+
+    - name: Schedule health checks
+      ansible.builtin.cron:
+        name: "Server monitoring health check"
+        minute: "0"
+        hour: "*/{{ check_interval_hours }}"
+        job: "/usr/local/bin/server-monitoring/run_health_check.sh"
+        user: root
+        state: present
+
+    - name: Display deployment result
+      ansible.builtin.debug:
+        msg: "Monitoring files deployed to {{ inventory_hostname }}"
+
+

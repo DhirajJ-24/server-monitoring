@@ -1,0 +1,59 @@
+---
+# One-time bootstrap of the control node, run FROM YOUR LAPTOP:
+#   cd ansible
+#   ansible-playbook -i inventories/bootstrap.ini playbooks/bootstrap-control.yml
+#
+# After this, SSH into the control node and run everything else from there
+# with inventories/hosts.ini.
+
+- name: Bootstrap the control node
+  hosts: control
+  become: true                       # apt needs root
+  vars:
+    repo_url: "https://github.com/DhirajJ-24/server-monitoring.git"
+    repo_dest: "/home/ubuntu/server-monitoring"
+    local_key: "{{ playbook_dir }}/../../terraform/monitor-ssh-key"
+
+  tasks:
+    # 1. Tools the control node needs to run Ansible itself
+    - name: Install git and ansible
+      ansible.builtin.apt:
+        name: [git, ansible]
+        state: present
+        update_cache: true
+
+    # 2. Clone the project so playbooks/roles are on the control node
+    - name: Clone the repo
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: "{{ repo_dest }}"
+        version: main
+      become: false                  # clone as ubuntu, not root
+
+    # 3. Private key so the control node can SSH to the workers.
+    #    hosts.ini expects it at ~/.ssh/monitor-ssh-key.
+    - name: Copy SSH private key for reaching workers
+      ansible.builtin.copy:
+        src: "{{ local_key }}"
+        dest: /home/ubuntu/.ssh/monitor-ssh-key
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+
+    # 4. Fresh inventory with this run's worker IPs.
+    #    inventories/*.ini are gitignored, so the folder may not exist in the clone.
+    - name: Make sure the inventories folder exists
+      ansible.builtin.file:
+        path: "{{ repo_dest }}/ansible/inventories"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Copy hosts.ini to the control node
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../inventories/hosts.ini"
+        dest: "{{ repo_dest }}/ansible/inventories/hosts.ini"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
