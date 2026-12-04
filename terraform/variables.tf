@@ -11,7 +11,7 @@ variable "project_name" {
 }
 
 variable "env" {
-  description = "The environment for the production server monitoring"
+  description = "Environment name (dev, prod, ...) used in resource names and tags"
   type        = string
   default     = "dev"
 }
@@ -41,7 +41,7 @@ variable "api_port" {
 }
 
 variable "instances" {
-  description = "The type of EC2 instance to create"
+  description = "EC2 instances to create, keyed by name: control_node plus the workers"
   type = map(object({
     instance_type = string
     ami           = string

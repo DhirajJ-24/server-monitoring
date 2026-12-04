@@ -6,9 +6,10 @@ locals {
     os_family  = var.instances[name].os_family
   } }
 
-  control_hosts       = { for name, inst in local.inventory : name => inst if can(regex("control", name)) }
-  ubuntu_worker_hosts = { for name, inst in local.inventory : name => inst if inst.os_family == "ubuntu" && can(regex("worker", name)) }
-  amazon_hosts        = { for name, inst in local.inventory : name => inst if inst.os_family == "amazon" }
+  # Same rule as main.tf: the control node is local.control_node_key, everything else is a worker.
+  control_hosts       = { for name, inst in local.inventory : name => inst if name == local.control_node_key }
+  ubuntu_worker_hosts = { for name, inst in local.inventory : name => inst if name != local.control_node_key && inst.os_family == "ubuntu" }
+  amazon_hosts        = { for name, inst in local.inventory : name => inst if name != local.control_node_key && inst.os_family == "amazon" }
 }
 
 # Teaching inventory — used FROM the control node.
