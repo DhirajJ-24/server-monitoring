@@ -1,0 +1,29 @@
+---
+# Install Docker and Docker Compose on the app server (control node).
+# Run from the control node:
+#   cd ~/server-monitoring/ansible
+#   ansible-playbook playbooks/setup-application.yml
+
+- name: Set up the application server
+  hosts: control
+  become: true
+
+  tasks:
+    - name: Install Docker and the Compose plugin
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        state: present
+        update_cache: true
+
+    - name: Start and enable Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    # Lets the ubuntu user run docker without sudo (takes effect on next login).
+    - name: Add ubuntu user to the docker group
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
