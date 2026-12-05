@@ -53,14 +53,14 @@
       ansible.builtin.dnf:
         name: cronie
         state: present
-      when: ansible_distribution == "Amazon"
+      when: ansible_facts['distribution'] == "Amazon"
 
     - name: Start and enable crond on Amazon Linux
       ansible.builtin.service:
         name: crond
         state: started
         enabled: true
-      when: ansible_distribution == "Amazon"
+      when: ansible_facts['distribution'] == "Amazon"
 
     - name: Schedule health checks
       ansible.builtin.cron:

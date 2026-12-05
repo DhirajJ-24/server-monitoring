@@ -8,7 +8,7 @@
     - name: Show worker details
       ansible.builtin.debug:
         msg:
-          - "Hostname: {{ ansible_hostname }}"
-          - "Operating system: {{ ansible_distribution }}"
-          - "OS version: {{ ansible_distribution_version }}"
-          - "Private IP: {{ ansible_default_ipv4.address }}"
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+          - "Operating system: {{ ansible_facts['distribution'] }}"
+          - "OS version: {{ ansible_facts['distribution_version'] }}"
+          - "Private IP: {{ ansible_facts['default_ipv4']['address'] }}"

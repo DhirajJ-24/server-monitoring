@@ -34,7 +34,7 @@ while read -r usage mountpoint; do
     else
         echo "OK: $mountpoint is ${usage}% full"
     fi
-done < <(df -P -x tmpfs -x devtmpfs -x squashfs -x overlay | awk 'NR > 1 {print $5, $6}')
+done < <(df -P -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs | awk 'NR > 1 {print $5, $6}')
 
 echo
 
