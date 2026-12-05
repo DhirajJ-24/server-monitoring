@@ -1,7 +1,7 @@
 ---
 # One-time bootstrap of the control node, run FROM YOUR LAPTOP:
 #   cd ansible
-#   ansible-playbook -i inventories/bootstrap.ini playbooks/bootstrap-control.yml
+#   ansible-playbook -i inventories/bootstrap.aws_ec2.yml playbooks/bootstrap-control.yml
 #
 # After this, SSH into the control node and run everything else from there
 # with inventories/hosts.ini.
