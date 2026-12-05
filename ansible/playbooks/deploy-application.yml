@@ -1,0 +1,42 @@
+---
+# Build and start the backend + database on the app server (control node).
+# Run from the control node, after `git pull`:
+#   cd ~/server-monitoring/ansible
+#   ansible-playbook playbooks/deploy-application.yml
+
+- name: Deploy the application stack
+  hosts: control
+  become: true
+  vars:
+    deploy_dir: /home/ubuntu/server-monitoring/deployment
+
+  tasks:
+    # The DB password is not in git; it lives in deployment/.env on the control node.
+    - name: Check that deployment/.env exists
+      ansible.builtin.stat:
+        path: "{{ deploy_dir }}/.env"
+      register: env_file
+
+    - name: Stop if .env is missing
+      ansible.builtin.fail:
+        msg: "Create {{ deploy_dir }}/.env with POSTGRES_PASSWORD=... (letters and numbers only)"
+      when: not env_file.stat.exists
+
+    # --build rebuilds the API image when backend code has changed.
+    - name: Build and start containers
+      ansible.builtin.command: docker compose up -d --build
+      args:
+        chdir: "{{ deploy_dir }}"
+
+    # Retry for ~30 s: the API only starts once the DB is healthy.
+    - name: Wait for the API to answer
+      ansible.builtin.uri:
+        url: http://localhost:8000/health
+      register: health
+      until: health.status == 200
+      retries: 10
+      delay: 3
+
+    - name: Show API health
+      ansible.builtin.debug:
+        var: health.json
