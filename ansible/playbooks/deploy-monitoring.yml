@@ -6,6 +6,9 @@
 
   vars:
     check_interval_hours: 1
+    agent_interval_minutes: 5
+    agent_dir: /usr/local/bin/server-monitoring/agent
+    log_dir: /var/log/server-monitoring
 
   tasks:
     - name: Create monitoring script directory
@@ -80,6 +83,61 @@
     - name: Show health check output
       ansible.builtin.debug:
         var: hc.stdout_lines
+
+    # ---------- Python monitoring agent ----------
+
+    # psutil comes from the OS package so it works with the system python3.
+    - name: Install psutil on Ubuntu
+      ansible.builtin.apt:
+        name: python3-psutil
+        state: present
+        update_cache: true
+        cache_valid_time: 3600       # skip apt update if done in the last hour
+      when: ansible_facts['distribution'] == "Ubuntu"
+
+    - name: Install psutil on Amazon Linux
+      ansible.builtin.dnf:
+        name: python3-psutil
+        state: present
+      when: ansible_facts['distribution'] == "Amazon"
+
+    # Trailing slash on src copies the folder's contents into agent_dir.
+    - name: Copy Python agent
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../agent/"
+        dest: "{{ agent_dir }}/"
+        owner: root
+        group: root
+        mode: "0644"
+        directory_mode: "0755"
+
+    # The cron job writes here; run_health_check.sh only creates it on its first run.
+    - name: Create monitoring log directory
+      ansible.builtin.file:
+        path: "{{ log_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # Each run overwrites the file with the latest metrics, so it never grows.
+    - name: Schedule Python agent
+      ansible.builtin.cron:
+        name: "Server monitoring agent"
+        minute: "*/{{ agent_interval_minutes }}"
+        job: "/usr/bin/python3 {{ agent_dir }}/agent.py > {{ log_dir }}/agent-metrics.json 2>&1"
+        user: root
+        state: present
+
+    - name: Run Python agent once
+      ansible.builtin.command: "/usr/bin/python3 {{ agent_dir }}/agent.py"
+      register: agent_run
+      changed_when: false
+
+    # from_json fails the task if the agent printed invalid JSON.
+    - name: Show Python agent output
+      ansible.builtin.debug:
+        var: agent_run.stdout | from_json
 
     - name: Display deployment result
       ansible.builtin.debug:
