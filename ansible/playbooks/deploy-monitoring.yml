@@ -40,14 +40,6 @@
         group: root
         mode: "0644"
 
-    - name: Create monitoring log directory
-      ansible.builtin.file:
-        path: /var/log/server-monitoring
-        state: directory
-        owner: root
-        group: root
-        mode: "0755"
-
     - name: Copy health check runner
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../../scripts/run_health_check.sh"
@@ -79,6 +71,18 @@
         user: root
         state: present
 
+    - name: Run health check once
+      ansible.builtin.command: /usr/local/bin/server-monitoring/health_check.sh
+      register: hc
+      changed_when: false
+      failed_when: hc.rc > 2        # 1 = WARNING, 2 = CRITICAL are valid results
+
+    - name: Show health check output
+      ansible.builtin.debug:
+        var: hc.stdout_lines
+
     - name: Display deployment result
       ansible.builtin.debug:
         msg: "Monitoring files deployed to {{ inventory_hostname }}"
+
+
