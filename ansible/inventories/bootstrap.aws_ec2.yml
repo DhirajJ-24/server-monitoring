@@ -1,0 +1,33 @@
+# Bootstrap inventory: dynamic. It asks AWS for the control node's current public IP on every run.
+# Used ONCE from your laptop to configure the control node.
+#
+# Run from the ansible/ folder (the key path below is relative to it):
+#   ansible-inventory -i inventories/bootstrap.aws_ec2.yml --graph
+#   ansible-playbook  -i inventories/bootstrap.aws_ec2.yml playbooks/bootstrap-control.yml
+#
+# Needs: ansible-galaxy collection install amazon.aws
+#        boto3 in Ansible's own Python, plus working AWS credentials.
+# The file name must end in aws_ec2.yml for the plugin to pick it up.
+
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-south-1
+
+filters:
+  tag:Name: control_node-server
+  instance-state-name: running
+
+# Connect by current public IP.
+hostnames:
+  - ip-address
+
+# Put the instance in the "control" group that bootstrap-control.yml targets.
+groups:
+  control: true
+
+# Connection settings carried over from the old bootstrap.tpl.
+compose:
+  ansible_user: "'ubuntu'"
+  ansible_ssh_private_key_file: "'../terraform/monitor-ssh-key'"
+  ansible_python_interpreter: "'/usr/bin/python3'"
+  ansible_ssh_common_args: "'-o StrictHostKeyChecking=accept-new'"
