@@ -10,6 +10,8 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 .terraform.tfstate.lock.info
+# Personal values such as your home IP (my-ip.auto.tfvars); Terraform loads *.auto.tfvars automatically
+*.auto.tfvars
 
 # Secrets / keys
 *.pem

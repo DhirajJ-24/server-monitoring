@@ -32,12 +32,14 @@ resource "aws_vpc_security_group_ingress_rule" "app_https" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "app_ssh" {
+  for_each = toset(var.allowed_ssh_cidrs)
+
   security_group_id = aws_security_group.app.id
-  description       = "SSH from anywhere (dev only: restrict to your IP later)"
+  description       = "Admin SSH"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
-  cidr_ipv4         = "0.0.0.0/0"
+  cidr_ipv4         = each.value
 }
 
 resource "aws_vpc_security_group_ingress_rule" "app_api_from_workers" {
