@@ -1,7 +1,9 @@
-import { Activity, Bell, LayoutDashboard } from "lucide-react";
+import { Activity, Bell, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { Button } from "@/components/ui/button";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { isOnline } from "@/lib/status";
@@ -10,6 +12,7 @@ import type { ServerSnapshot } from "@/types/api";
 
 export function AppSidebar({ snapshots, openAlertCount }: { snapshots: ServerSnapshot[]; openAlertCount: number }) {
   const { pathname } = useLocation();
+  const { session, logout } = useAuth();
 
   return (
     <Sidebar>
@@ -75,6 +78,17 @@ export function AppSidebar({ snapshots, openAlertCount }: { snapshots: ServerSna
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          <div className="flex size-7 items-center justify-center rounded-full bg-sidebar-accent">
+            <UserRound className="size-3.5" />
+          </div>
+          <span className="flex-1 truncate text-sm">{session?.username}</span>
+          <Button variant="ghost" size="icon" className="size-7" onClick={logout} title="Sign out">
+            <LogOut className="size-4" />
+          </Button>
+        </div>
+      </SidebarFooter>
     </Sidebar>
   );
 }

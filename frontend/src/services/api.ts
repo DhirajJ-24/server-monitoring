@@ -1,9 +1,33 @@
 import type { Alert, Metric, Server, ServerSnapshot } from "@/types/api";
+import { endSession, loadSession, type Session } from "@/lib/auth";
 
+/** GET with the login token. A 401 (expired/invalid token) logs out and shows the login page. */
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+  const session = loadSession();
+  const res = await fetch(path, {
+    headers: session ? { Authorization: `Bearer ${session.token}` } : {},
+  });
+  if (res.status === 401) {
+    endSession();
+    throw new Error("Session expired, please log in again");
+  }
   if (!res.ok) throw new Error(`${path} → HTTP ${res.status}`);
   return res.json() as Promise<T>;
+}
+
+/** Exchange username + password for a token. Throws with the API's message on failure. */
+export async function login(username: string, password: string): Promise<Session> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) {
+    const detail = res.status === 401 ? "Wrong username or password" : `Login failed (HTTP ${res.status})`;
+    throw new Error(detail);
+  }
+  const body = (await res.json()) as { access_token: string; username: string; expires_at: string };
+  return { token: body.access_token, username: body.username, expiresAt: body.expires_at };
 }
 
 export const getServers = () => getJson<Server[]>("/api/servers");
