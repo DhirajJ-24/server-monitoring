@@ -23,7 +23,10 @@ export async function login(username: string, password: string): Promise<Session
     body: JSON.stringify({ username, password }),
   });
   if (!res.ok) {
-    const detail = res.status === 401 ? "Wrong username or password" : `Login failed (HTTP ${res.status})`;
+    const detail =
+      res.status === 401 ? "Wrong username or password"
+      : res.status === 429 ? "Too many attempts. Wait a minute and try again."
+      : `Login failed (HTTP ${res.status})`;
     throw new Error(detail);
   }
   const body = (await res.json()) as { access_token: string; username: string; expires_at: string };

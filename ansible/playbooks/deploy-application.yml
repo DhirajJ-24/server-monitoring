@@ -1,5 +1,5 @@
 ---
-# Build and start the backend + database on the app server (control node).
+# Build and start the dashboard (nginx), backend and database on the app server (control node).
 # Run from the control node, after `git pull`:
 #   cd ~/server-monitoring/ansible
 #   ansible-playbook playbooks/deploy-application.yml
@@ -22,7 +22,7 @@
         msg: "Create {{ deploy_dir }}/.env from deployment/.env.example (POSTGRES_PASSWORD, ADMIN_USERNAME, ADMIN_PASSWORD, JWT_SECRET, AGENT_API_KEY)"
       when: not env_file.stat.exists
 
-    # --build rebuilds the API image when backend code has changed.
+    # --build rebuilds the API and web images when backend or frontend code has changed.
     - name: Build and start containers
       ansible.builtin.command: docker compose up -d --build
       args:
@@ -40,3 +40,22 @@
     - name: Show API health
       ansible.builtin.debug:
         var: health.json
+
+    # nginx serves the dashboard on port 80.
+    - name: Wait for the dashboard
+      ansible.builtin.uri:
+        url: http://localhost/
+      register: web
+      until: web.status == 200
+      retries: 10
+      delay: 3
+
+    # 401 = the request went through nginx to the API, which asked for a login. That's the expected answer.
+    - name: Check that nginx forwards /api to the API
+      ansible.builtin.uri:
+        url: http://localhost/api/auth/me
+        status_code: 401
+
+    - name: Show dashboard URL
+      ansible.builtin.debug:
+        msg: "Dashboard is up on port 80. From your laptop open http://<public IP>/ (scripts/ssh-control.sh --ip prints it)"

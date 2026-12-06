@@ -33,10 +33,20 @@ services:
       ALERT_CONSECUTIVE_REPORTS: ${ALERT_CONSECUTIVE_REPORTS:-2}
       ALERT_OFFLINE_MINUTES: ${ALERT_OFFLINE_MINUTES:-11}
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"   # host port; the server uses 8000 (agents post here)
     depends_on:
       db:
         condition: service_healthy   # uses the db healthcheck above
+
+  # Dashboard: nginx serves the built React app on port 80 and forwards /api/* to "api".
+  # The API's own port 8000 stays published for the workers' agents only.
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"       # host port; the server uses 80
+    depends_on:
+      - api
 
 volumes:
   pgdata:
