@@ -39,5 +39,5 @@ dist/
 .idea/
 .vscode/
 
-# Session Q&A PDFs (local notes, not pushed)
-docs/*.pdf
+# PDFs (session Q&A notes etc.) are local only, never committed
+*.pdf
