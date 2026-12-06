@@ -1,4 +1,4 @@
-import type { Metric, Server, ServerSnapshot } from "@/types/api";
+import type { Alert, Metric, Server, ServerSnapshot } from "@/types/api";
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -24,4 +24,13 @@ export async function getHistory(serverId: string, since: Date): Promise<Metric[
   const params = new URLSearchParams({ since: since.toISOString(), limit: "5000" });
   const rows = await getJson<Metric[]>(`/api/servers/${encodeURIComponent(serverId)}/metrics?${params}`);
   return rows.reverse(); // the API returns newest first
+}
+
+export const getAlerts = (status: "open" | "resolved" | "all", limit = 100) =>
+  getJson<Alert[]>(`/api/alerts?status=${status}&limit=${limit}`);
+
+/** Everything the layout polls: servers with their latest metric, plus all open alerts. */
+export async function getDashboard() {
+  const [snapshots, openAlerts] = await Promise.all([getSnapshots(), getAlerts("open", 1000)]);
+  return { snapshots, openAlerts };
 }

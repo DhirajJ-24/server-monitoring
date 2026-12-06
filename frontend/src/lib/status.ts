@@ -3,7 +3,7 @@ import type { Metric, Server } from "@/types/api";
 // Agents report every 5 min (agent_interval_minutes); offline = 2 missed reports + slack.
 export const OFFLINE_AFTER_MS = 11 * 60 * 1000;
 
-// Colour thresholds for usage bars. Real alert thresholds arrive with the backend in step 4.
+// Colour levels for usage bars and gauges (display only; alerts use the backend thresholds).
 export const WARN_PERCENT = 75;
 export const CRIT_PERCENT = 90;
 
@@ -27,19 +27,6 @@ export const worstDisk = (metric: Metric) =>
 
 export const servicesDown = (metric: Metric) =>
   Object.entries(metric.services).filter(([, status]) => status !== "active");
-
-/** True if a server is offline, any usage is at "crit", or a service isn't active. */
-export function needsAttention(server: Server, metric: Metric | null): boolean {
-  if (!isOnline(server)) return true;
-  if (!metric) return false;
-  const disk = worstDisk(metric);
-  return (
-    levelOf(metric.cpu_percent) === "crit" ||
-    levelOf(metric.mem_percent) === "crit" ||
-    (disk !== null && levelOf(disk.usage_percent) === "crit") ||
-    servicesDown(metric).length > 0
-  );
-}
 
 export function formatUptime(seconds: number) {
   const d = Math.floor(seconds / 86400);

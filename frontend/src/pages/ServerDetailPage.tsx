@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router";
+import { ServerAlerts } from "@/components/alerts/ServerAlerts";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { UsageBar } from "@/components/dashboard/UsageBar";
 import { Gauge } from "@/components/server/Gauge";
@@ -8,7 +9,7 @@ import { InfoItem } from "@/components/server/InfoItem";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useSnapshots } from "@/hooks/useSnapshots";
+import { useDashboard } from "@/hooks/useSnapshots";
 import { formatUptime, isOnline, parseUtc, timeAgo } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,8 @@ const gb = (mb: number) => (mb / 1024).toFixed(1);
 
 export function ServerDetailPage() {
   const { id } = useParams();
-  const snapshot = useSnapshots().find(({ server }) => server.id === id);
+  const { snapshots, openAlerts } = useDashboard();
+  const snapshot = snapshots.find(({ server }) => server.id === id);
 
   if (!snapshot) {
     return (
@@ -54,6 +56,8 @@ export function ServerDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <ServerAlerts alerts={openAlerts.filter((a) => a.server_id === server.id)} />
 
       {!metric ? (
         <p className="text-sm text-muted-foreground">This server has not sent any metrics yet.</p>

@@ -34,3 +34,19 @@ export interface ServerSnapshot {
   server: Server;
   metric: Metric | null;
 }
+
+export type AlertKind = "cpu" | "memory" | "disk" | "service" | "offline";
+
+/** One problem on one server (see backend/app/models/alert.py). */
+export interface Alert {
+  id: number;
+  server_id: string;
+  kind: AlertKind;
+  target: string;            // disk mount or service name, "" otherwise
+  message: string;
+  value: number | null;      // % for cpu/memory/disk, minutes for offline
+  threshold: number | null;
+  started_at: string;
+  updated_at: string;
+  resolved_at: string | null; // null = still open
+}

@@ -4,7 +4,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardContext } from "@/hooks/useSnapshots";
 import { usePolling } from "@/hooks/usePolling";
-import { getSnapshots } from "@/services/api";
+import { getDashboard } from "@/services/api";
 import { AppSidebar } from "./AppSidebar";
 import { TopBar } from "./TopBar";
 
@@ -12,20 +12,22 @@ const REFRESH_MS = 30_000;
 
 /**
  * Shell shared by every page: sidebar, top bar, error banner.
- * Fetches all servers + their latest metric once and hands them to the page via <Outlet context>.
+ * Fetches all servers + their latest metric + open alerts, and hands them to the page via <Outlet context>.
  */
 export function DashboardLayout() {
-  const { data, error, loading, lastUpdated, refresh } = usePolling(getSnapshots, REFRESH_MS);
-  const snapshots = data ?? [];
+  const { data, error, loading, lastUpdated, refresh } = usePolling(getDashboard, REFRESH_MS);
+  const snapshots = data?.snapshots ?? [];
+  const openAlerts = data?.openAlerts ?? [];
   const serverMatch = useMatch("/servers/:id");
-  const context: DashboardContext = { snapshots };
+  const alertsMatch = useMatch("/alerts");
+  const context: DashboardContext = { snapshots, openAlerts };
 
   return (
     <SidebarProvider>
-      <AppSidebar snapshots={snapshots} />
+      <AppSidebar snapshots={snapshots} openAlertCount={openAlerts.length} />
       <SidebarInset className="min-w-0">
         <TopBar
-          crumbs={serverMatch ? ["Servers", serverMatch.params.id ?? ""] : ["Overview"]}
+          crumbs={serverMatch ? ["Servers", serverMatch.params.id ?? ""] : alertsMatch ? ["Alerts"] : ["Overview"]}
           lastUpdated={lastUpdated}
           onRefresh={refresh}
           refreshing={loading}

@@ -2,13 +2,13 @@ import { Link, useNavigate } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatUptime, isOnline, servicesDown, timeAgo, worstDisk } from "@/lib/status";
-import type { ServerSnapshot } from "@/types/api";
+import type { Alert, ServerSnapshot } from "@/types/api";
 import { StatusBadge } from "./StatusBadge";
 import { UsageBar } from "./UsageBar";
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-export function ServerTable({ snapshots }: { snapshots: ServerSnapshot[] }) {
+export function ServerTable({ snapshots, openAlerts }: { snapshots: ServerSnapshot[]; openAlerts: Alert[] }) {
   const navigate = useNavigate();
   return (
     <Card>
@@ -36,13 +36,21 @@ export function ServerTable({ snapshots }: { snapshots: ServerSnapshot[] }) {
               const down = metric ? servicesDown(metric) : [];
               const total = metric ? Object.keys(metric.services).length : 0;
               const to = `/servers/${encodeURIComponent(server.id)}`;
+              const alertCount = openAlerts.filter((a) => a.server_id === server.id).length;
               return (
                 <TableRow key={server.id} className="cursor-pointer" onClick={() => navigate(to)}>
                   <TableCell>
                     <Link to={to} className="font-medium hover:underline">{server.id}</Link>
                     <div className="text-xs text-muted-foreground">{server.os}</div>
                   </TableCell>
-                  <TableCell><StatusBadge online={isOnline(server)} /></TableCell>
+                  <TableCell>
+                    <StatusBadge online={isOnline(server)} />
+                    {alertCount > 0 && (
+                      <div className="mt-1 text-xs text-red-400">
+                        {alertCount} alert{alertCount > 1 ? "s" : ""}
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell>{metric ? <UsageBar percent={metric.cpu_percent} /> : dash}</TableCell>
                   <TableCell>
                     {metric ? (

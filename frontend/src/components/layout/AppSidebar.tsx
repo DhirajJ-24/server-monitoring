@@ -1,14 +1,14 @@
-import { Activity, LayoutDashboard } from "lucide-react";
+import { Activity, Bell, LayoutDashboard } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { isOnline } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import type { ServerSnapshot } from "@/types/api";
 
-export function AppSidebar({ snapshots }: { snapshots: ServerSnapshot[] }) {
+export function AppSidebar({ snapshots, openAlertCount }: { snapshots: ServerSnapshot[]; openAlertCount: number }) {
   const { pathname } = useLocation();
 
   return (
@@ -35,6 +35,19 @@ export function AppSidebar({ snapshots }: { snapshots: ServerSnapshot[] }) {
                     <span>Overview</span>
                   </NavLink>
                 </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === "/alerts"}>
+                  <NavLink to="/alerts">
+                    <Bell />
+                    <span>Alerts</span>
+                  </NavLink>
+                </SidebarMenuButton>
+                {openAlertCount > 0 && (
+                  <SidebarMenuBadge className="bg-red-500/20 text-red-300 peer-data-active/menu-button:text-red-300">
+                    {openAlertCount}
+                  </SidebarMenuBadge>
+                )}
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
