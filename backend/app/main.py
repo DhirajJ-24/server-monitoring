@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import alerts, health, metrics, servers
+from app.api import alerts, auth, health, metrics, servers
 from app.core import config
 from app.db.session import Base, SessionLocal, engine
 from app.models import alert, metric  # noqa: F401  (import registers the tables on Base)
@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Server Monitoring API", lifespan=lifespan)
 app.include_router(health.router)
+app.include_router(auth.router)
 app.include_router(metrics.router)
 app.include_router(servers.router)
 app.include_router(alerts.router)

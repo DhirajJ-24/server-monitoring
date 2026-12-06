@@ -53,7 +53,7 @@ def main():
     print(json.dumps(payload, indent=2))
     # stderr keeps stdout pure JSON for the playbook's from_json check.
     if config.get("API_URL"):
-        result = api_client.send(config["API_URL"], payload)
+        result = api_client.send(config["API_URL"], payload, api_key=config.get("API_KEY"))
         print(f"Sent: {result}", file=sys.stderr)
 
 

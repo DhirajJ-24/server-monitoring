@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_user
 from app.db.session import get_db
 from app.models.alert import Alert
 from app.schemas.metrics import AlertOut
 
-router = APIRouter(prefix="/api/alerts")
+# Every endpoint here needs a dashboard login.
+router = APIRouter(prefix="/api/alerts", dependencies=[Depends(require_user)])
 
 
 @router.get("", response_model=list[AlertOut])

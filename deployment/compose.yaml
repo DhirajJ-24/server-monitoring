@@ -21,6 +21,11 @@ services:
     environment:
       # "db" is the service name above; Compose's network turns it into the DB container's address.
       DATABASE_URL: postgresql+psycopg://monitoring:${POSTGRES_PASSWORD}@db:5432/monitoring
+      # Login and agent key. Required: ":?" stops `docker compose up` with this message if one is missing.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in deployment/.env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deployment/.env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deployment/.env}
+      AGENT_API_KEY: ${AGENT_API_KEY:?set AGENT_API_KEY in deployment/.env}
       # Alert thresholds: set any of these in deployment/.env to override the default after ":-".
       ALERT_CPU_PERCENT: ${ALERT_CPU_PERCENT:-90}
       ALERT_MEMORY_PERCENT: ${ALERT_MEMORY_PERCENT:-90}

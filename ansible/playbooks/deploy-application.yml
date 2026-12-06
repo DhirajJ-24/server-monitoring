@@ -19,7 +19,7 @@
 
     - name: Stop if .env is missing
       ansible.builtin.fail:
-        msg: "Create {{ deploy_dir }}/.env with POSTGRES_PASSWORD=... (letters and numbers only)"
+        msg: "Create {{ deploy_dir }}/.env from deployment/.env.example (POSTGRES_PASSWORD, ADMIN_USERNAME, ADMIN_PASSWORD, JWT_SECRET, AGENT_API_KEY)"
       when: not env_file.stat.exists
 
     # --build rebuilds the API image when backend code has changed.
