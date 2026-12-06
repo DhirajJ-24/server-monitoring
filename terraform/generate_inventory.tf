@@ -21,6 +21,8 @@ resource "local_file" "ansible_inventory" {
     control        = local.control_hosts
     ubuntu_workers = local.ubuntu_worker_hosts
     amazon         = local.amazon_hosts
+    # Workers send metrics to the API on the control node's private IP.
+    api_host = local.inventory[local.control_node_key].private_ip
   })
 
   filename        = "${path.module}/../ansible/inventories/hosts.ini"

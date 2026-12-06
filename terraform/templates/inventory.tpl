@@ -26,6 +26,9 @@ ${name} ansible_host=${inst.private_ip} ansible_user=${inst.user}
 ubuntu_workers
 amazon
 
+[workers:vars]
+api_host=${api_host}
+
 [ubuntu:children]
 control
 ubuntu_workers

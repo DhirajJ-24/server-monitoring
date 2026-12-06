@@ -43,6 +43,21 @@
         group: root
         mode: "0644"
 
+    # Per-worker settings for the Python agent, added after the shared config is copied.
+    # inventory_hostname is the name from Terraform's instances map, e.g. worker-ubuntu.
+    - name: Set the agent's server ID
+      ansible.builtin.lineinfile:
+        path: /etc/server-monitoring/server.conf
+        regexp: "^SERVER_ID="
+        line: 'SERVER_ID="{{ inventory_hostname }}"'
+
+    # api_host comes from [workers:vars] in hosts.ini (written by Terraform).
+    - name: Set the backend API URL
+      ansible.builtin.lineinfile:
+        path: /etc/server-monitoring/server.conf
+        regexp: "^API_URL="
+        line: 'API_URL="http://{{ api_host }}:8000/api/metrics"'
+
     - name: Copy health check runner
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../../scripts/run_health_check.sh"
