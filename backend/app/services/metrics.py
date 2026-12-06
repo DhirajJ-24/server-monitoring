@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.models.metric import Metric, Server
 from app.schemas.metrics import MetricsPayload
+from app.services.alerts import evaluate_report
 
 
 def save_metrics(db: Session, payload: MetricsPayload) -> Metric:
@@ -31,5 +32,7 @@ def save_metrics(db: Session, payload: MetricsPayload) -> Metric:
         services=payload.services,
     )
     db.add(metric)
+    db.flush()                 # so the alert checks below see this report in queries
+    evaluate_report(db, metric)
     db.commit()
     return metric

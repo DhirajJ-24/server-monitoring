@@ -58,3 +58,17 @@ class MetricOut(BaseModel):
     uptime_seconds: int
     disks: list[dict]
     services: dict[str, str]
+
+
+class AlertOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    server_id: str
+    kind: str                 # cpu | memory | disk | service | offline
+    target: str               # disk mount or service name, "" otherwise
+    message: str
+    value: float | None
+    threshold: float | None
+    started_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None

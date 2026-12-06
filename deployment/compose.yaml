@@ -21,6 +21,12 @@ services:
     environment:
       # "db" is the service name above; Compose's network turns it into the DB container's address.
       DATABASE_URL: postgresql+psycopg://monitoring:${POSTGRES_PASSWORD}@db:5432/monitoring
+      # Alert thresholds: set any of these in deployment/.env to override the default after ":-".
+      ALERT_CPU_PERCENT: ${ALERT_CPU_PERCENT:-90}
+      ALERT_MEMORY_PERCENT: ${ALERT_MEMORY_PERCENT:-90}
+      ALERT_DISK_PERCENT: ${ALERT_DISK_PERCENT:-85}
+      ALERT_CONSECUTIVE_REPORTS: ${ALERT_CONSECUTIVE_REPORTS:-2}
+      ALERT_OFFLINE_MINUTES: ${ALERT_OFFLINE_MINUTES:-11}
     ports:
       - "8000:8000"
     depends_on:
