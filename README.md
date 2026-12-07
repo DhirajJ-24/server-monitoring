@@ -1,5 +1,76 @@
 # Server Monitoring
 
+A self-hosted monitoring system for Linux servers on AWS, built from scratch: infrastructure, agents, backend and dashboard.
+
+A Python agent on each server collects CPU, memory, disk, service status and uptime every 5 minutes and sends them to a central API. The API stores the metrics in PostgreSQL and opens alerts when a threshold is crossed or a server stops reporting. A React dashboard shows each server's current status, history charts and open alerts.
+
+## Features
+
+- **Metrics:** CPU, memory, disk usage per mount, systemd service status and uptime
+- **Two Linux distros:** Ubuntu and Amazon Linux workers, each with its own service list
+- **Alerts:** CPU or memory above 90% (2 reports in a row), disk above 85%, a service that isn't active, and a server that has been offline for 11 minutes. Alerts resolve on their own when the problem clears. Thresholds can be changed in `deployment/.env`
+- **Dashboard:** overview tiles, a server table, a detail page per server with CPU and memory history charts, and an alerts page
+- **Security:** admin login with JWT for the dashboard, an API key for agents, a rate limit on login attempts in nginx, and SSH and web access limited to chosen IPs in the AWS security groups
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph AWS["AWS (EC2)"]
+        subgraph W["Worker servers"]
+            U["worker-ubuntu<br/>Python agent (cron)"]
+            A["worker-amazon<br/>Python agent (cron)"]
+        end
+        subgraph C["Control node (Docker Compose)"]
+            N["nginx :80<br/>React dashboard"]
+            API["FastAPI :8000"]
+            DB[("PostgreSQL")]
+        end
+    end
+    U -- "POST metrics + API key" --> API
+    A -- "POST metrics + API key" --> API
+    N -- "/api/*" --> API
+    API --> DB
+    User["Browser"] -- "HTTP :80, JWT login" --> N
+```
+
+- **Terraform** creates the EC2 instances (a control node and two workers), the SSH key pair and the security groups, and writes the Ansible inventory.
+- **Ansible** sets up the control node, installs the agent and its cron job on the workers, and deploys the application stack.
+- **Docker Compose** runs three containers on the control node: PostgreSQL, the FastAPI backend, and nginx serving the React build.
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Cloud and infrastructure | AWS EC2, Terraform |
+| Configuration and deployment | Ansible, Docker, Docker Compose |
+| Agent | Python, cron |
+| Backend | FastAPI, SQLAlchemy, PostgreSQL, JWT |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Recharts |
+| Web server | nginx |
+
+## Project structure
+
+```
+├── terraform/            EC2 instances, security groups, SSH key, inventory generation
+├── ansible/              playbooks to set up the control node, deploy agents and the app
+├── agent/                Python agent: collectors for CPU, memory, disk, services, uptime
+├── backend/              FastAPI app (API, models, alert logic) and its Dockerfile
+├── frontend/             React dashboard, its Dockerfile and nginx config
+├── deployment/           compose.yaml for PostgreSQL, API and nginx; .env.example
+├── config/               shared agent config (thresholds, services to check)
+└── scripts/              Bash health check, SSH helper, demo data seeder
+```
+
+Each service has its own Dockerfile ([backend/Dockerfile](backend/Dockerfile), [frontend/Dockerfile](frontend/Dockerfile)), and [deployment/compose.yaml](deployment/compose.yaml) runs them together.
+
+## Next steps
+
+- HTTPS for the dashboard
+- Email or Slack notifications for alerts
+- A custom VPC with private subnets
+- A CI/CD pipeline
+
 ## Running the dashboard
 
 There are three ways to run the dashboard. They use the same code and can run at the same time.
